@@ -3,6 +3,9 @@ import scipy.stats as stats
 import pandas as pd
 import math
 
+from math import factorial
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
+
 # ==============================================================================
 # 1. Preparar población teórica (Fraccionaria / Difusa)
 # ==============================================================================
@@ -52,41 +55,27 @@ def calcular_parametros_poblacion_fraccionaria(matriz_entrada, k_min=1, k_max=5)
     return pd.DataFrame(filas_salida, columns=columnas), cols_x
 
 # ==============================================================================
-# 2. Cálculo Teórico Poblacional (Matriz Asintótica con N_pop Adaptativo)
+# 2. Cálculo Teórico Poblacional (Reconstrucción Exacta desde Diccionario)
 # ==============================================================================
 def calcular_icc_poblacion_asintotica(matriz_entrada, k_min=1, k_max=5, multiplicador=None):
-    df_pob, cols_x = calcular_parametros_poblacion_fraccionaria(matriz_entrada, k_min, k_max)
-    pesos = df_pob['Num_Tuplas'].values.astype(float)
-    
-    sum_pesos = np.sum(pesos)
-    if sum_pesos == 0: 
-        return np.nan 
-        
-    prob = pesos / sum_pesos
-    n, k = matriz_entrada.shape
-    
-    # --- 1. ESCALADO ADAPTATIVO DE POBLACIÓN OBJETIVO ---
-    if multiplicador is None:
-        # Mantiene la población entre 100.000 y 500.000 filas
-        N_pop = int(np.clip(n * 1000, 100_000, 500_000))
-    else:
-        N_pop = int(n * multiplicador)
-    
-    counts = np.round(prob * N_pop).astype(int)
-    
-    # Ajuste de diferencias por redondeo
-    diff = N_pop - np.sum(counts)
-    if diff > 0: 
-        counts[np.argmax(prob)] += diff
-    elif diff < 0: 
-        counts[np.argmax(counts)] += diff
-        
-    # --- 2. SANITIZACIÓN CRÍTICA CONTRA VALORES NEGATIVOS ---
-    counts = np.maximum(0, counts).astype(int)
-        
-    X_massive = np.repeat(matriz_entrada, counts, axis=0)
+    """
+    Construye la población exacta a partir del diccionario de tuplas únicas
+    y la multiplicidad combinatoria de su macroestado fraccionario, y evalúa
+    el ICC(2,1) poblacional mediante ANOVA estándar.
+    """
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    df_pob, _ = calcular_parametros_poblacion_fraccionaria(matriz_arr, k_min, k_max)
+
+    cols_df = [f"DF_{k}" for k in range(k_min, k_max + 1)]
+    firmas = [tuple(row) for row in df_pob[cols_df].values]
+    omegas = df_pob['Num_Tuplas'].values
+
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
+        return np.nan
+
     stats_pop = calcular_estadisticas_icc21(X_massive)
-    return stats_pop['ICC Muestra']
+    return float(stats_pop['ICC Muestra'])
 
 # ==============================================================================
 # 3. MOTOR MATEMÁTICO: ICC(2,1) ANOVA ESTÁNDAR (Listwise Deletion)

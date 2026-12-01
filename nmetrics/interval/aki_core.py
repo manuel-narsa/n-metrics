@@ -2,6 +2,8 @@ import pandas as pd
 import numpy as np
 import math
 
+from math import factorial
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
 
 # ==============================================================================
 # 1. Preparar población teórica (Fraccionaria / Difusa)
@@ -123,45 +125,20 @@ def _compute_aki_vectorized_bc(X_3d, exclude_singletons=True):
 def calcular_aki_poblacion_asintotica(matriz_entrada, k_min=1, k_max=5,
                                       multiplicador=None,
                                       exclude_singletons=True):
-    """
-    Construye el universo termodinámico físico clonando filas y lo evalúa
-    usando la fórmula de AKI original pura.
-    """
-    df_pob, cols_x = calcular_parametros_poblacion_fraccionaria(
-        matriz_entrada, k_min, k_max)
-    pesos = df_pob['Num_Tuplas'].values.astype(float)
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    df_pob, _ = calcular_parametros_poblacion_fraccionaria(matriz_arr, k_min, k_max)
 
-    sum_pesos = np.sum(pesos)
-    if sum_pesos == 0:
+    cols_df = [f"DF_{k}" for k in range(k_min, k_max + 1)]
+    firmas = [tuple(row) for row in df_pob[cols_df].values]
+    omegas = df_pob['Num_Tuplas'].values
+
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
         return np.nan
 
-    prob = pesos / sum_pesos
-    n, k = matriz_entrada.shape
-
-    # --- ESCALADO ADAPTATIVO DE POBLACIÓN OBJETIVO ---
-    if multiplicador is None:
-        N_pop = int(np.clip(n * 1000, 100_000, 500_000))
-    else:
-        N_pop = int(n * multiplicador)
-
-    counts = np.round(prob * N_pop).astype(int)
-
-    # Ajuste de diferencias por redondeo
-    diff = N_pop - np.sum(counts)
-    if diff > 0:
-        counts[np.argmax(prob)] += diff
-    elif diff < 0:
-        counts[np.argmax(counts)] += diff
-
-    counts = np.maximum(0, counts).astype(int)
-
-    X_massive = np.repeat(matriz_entrada, counts, axis=0)
-
-    # Evaluar el universo entero con la función pura de AKI
-    X_massive_3d = X_massive[None, :, :]
     aki_pob_real = _compute_aki_vectorized_bc(
-        X_massive_3d, exclude_singletons=exclude_singletons)[0]
-
+        X_massive[None, :, :], exclude_singletons=exclude_singletons
+    )[0]
     return float(aki_pob_real)
 
 
