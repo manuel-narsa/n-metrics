@@ -155,7 +155,7 @@ TRADUCCIONES = {
         "msg_thermo_pointer": "💡 **El Puntero Termodinámico:** Para este diseño ($k={k}, m={m}$), un consenso objetivo de **$N = {n:.2f}$** actúa como un puntero en el **Percentil {perc:.1f}%** de la masa entrópica.",
         "msg_limit_exceeded": "🚨 **Límite excedido:** {cells:,} celdas. Reduce los experimentos.",
         "msg_multirange_warning": "🛑 **AVISO CRÍTICO DE RENDIMIENTO EN LA NUBE:** Este análisis ejecuta simulaciones masivas anidadas.",
-        "msg_calculating_cells": "Calculando {count:,} celdas de diseño espacial...",
+        "msg_calculating_cells": "Calculando {count:,} celdas de diseño espacial por cada coeficiente...",
         "msg_processing_cell": "Procesando celda {count}/{total} ➔ (k={k}, m={m}, n={n}, N_obj={t:.4f})",
         "msg_processing_matrix": "Procesando matriz",
         "msg_multirange_success": "✨ ¡Informe multirrango completado con éxito!",
@@ -303,7 +303,7 @@ TRADUCCIONES = {
         "msg_thermo_pointer": "💡 **The Thermodynamic Pointer:** For this design ($k={k}, m={m}$), a target consensus of **$N = {n:.2f}$** acts as a pointer at the **{perc:.1f}% Percentile** of the entropic mass.",
         "msg_limit_exceeded": "🚨 **Limit exceeded:** {cells:,} cells. Reduce the experiments.",
         "msg_multirange_warning": "🛑 **CRITICAL CLOUD PERFORMANCE WARNING:** This analysis runs massive nested simulations.",
-        "msg_calculating_cells": "Calculating {count:,} spatial design cells...",
+        "msg_calculating_cells": "Calculating {count:,} spatial design cells for each coefficient...",
         "msg_processing_cell": "Processing cell {count}/{total} ➔ (k={k}, m={m}, n={n}, N_obj={t:.4f})",
         "msg_processing_matrix": "Processing matrix",
         "msg_multirange_success": "✨ Multirange report successfully completed!",
@@ -1486,7 +1486,7 @@ elif st.session_state["pestaña_activa"] == '📈 Informe Multirrango':
         
         if lista_resultados_memoria:
             df_final = pd.concat(lista_resultados_memoria, ignore_index=True)
-            
+
             # Traducir los nombres de las columnas del DataFrame final antes de guardarlo/descargarlo
             if IDIOMA == "en":
                 df_final = df_final.rename(columns={
@@ -1499,13 +1499,30 @@ elif st.session_state["pestaña_activa"] == '📈 Informe Multirrango':
                     "Escala k": "Scale k"
                 })
 
-            st.session_state['df_multirrango'] = df_final 
+            st.session_state['df_multirrango'] = df_final
             csv_data = df_final.to_csv(index=False, sep=";").encode('utf-8')
-            
+
             st.success(t("msg_multirange_success"))
-            st.download_button(t("multi_download"), csv_data, "informe_cobertura_masivo.csv", "text/csv", type="primary")
+            st.download_button(
+                t("multi_download"),
+                csv_data,
+                "informe_cobertura_masivo.csv",
+                "text/csv",
+                type="primary",
+                key="dl_multirrango_post_calc"
+            )
+
     if 'df_multirrango' in st.session_state:
         df_explorador = st.session_state['df_multirrango'].copy()
+        csv_data = df_explorador.to_csv(index=False, sep=";").encode('utf-8')
+        st.download_button(
+            t("multi_download"),
+            csv_data,
+            "informe_cobertura_masivo.csv",
+            "text/csv",
+            type="primary",
+            key="dl_multirrango_explorador"
+        )
         
         st.markdown("---")
         st.markdown(t("multi_explorer"))
