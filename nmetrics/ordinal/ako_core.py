@@ -2,6 +2,51 @@ import numpy as np
 import pandas as pd
 from math import comb
 
+from math import factorial
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
+
+
+# ==============================================================================
+# 3. Cálculo Teórico Poblacional (Reconstrucción Exacta desde Diccionario)
+# ==============================================================================
+def calcular_ako_poblacion_asintotica(matriz_entrada, k_escala=5,
+                                      multiplicador=None,
+                                      exclude_singletons=True):
+    """
+    Construye la población ordinal exacta a partir del diccionario de tuplas únicas
+    y la multiplicidad combinatoria de su macroestado ordinal, y evalúa AKO.
+    """
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    n, m = matriz_arr.shape
+    fact = [factorial(i) for i in range(m + 1)]
+
+    firmas = []
+    omegas = []
+    for fila in matriz_arr:
+        valid = fila[~np.isnan(fila)]
+        m_valid = len(valid)
+        if m_valid < 2:
+            firmas.append(())
+            omegas.append(0)
+            continue
+
+        # En escala ordinal el orden de categorías importa: firma = (DF_1, ..., DF_k)
+        df_counts = tuple(int(np.sum(valid == c)) for c in range(1, k_escala + 1))
+        firmas.append(df_counts)
+
+        denom = 1
+        for c in df_counts:
+            denom *= fact[c]
+        omegas.append(fact[m_valid] // denom)
+
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
+        return np.nan
+
+    ako_pob_real = _compute_ako_vectorized(
+        X_massive[None, :, :], k_escala, exclude_singletons=exclude_singletons
+    )[0]
+    return float(ako_pob_real)
 
 # ==============================================================================
 # 2. Motor Vectorizado de AKO (Ordinal) — forma de pares, soporta NaN
@@ -86,45 +131,46 @@ def _compute_ako_vectorized(X_3d, k_escala=None, exclude_singletons=True):
 
     return ako
 
-
 # ==============================================================================
-# 3. Cálculo Teórico Poblacional (Matriz Asintótica con M_pop Adaptativo)
+# 3. Cálculo Teórico Poblacional (Reconstrucción Exacta desde Diccionario)
 # ==============================================================================
 def calcular_ako_poblacion_asintotica(matriz_entrada, k_escala=5,
                                       multiplicador=None,
                                       exclude_singletons=True):
-    n, m = matriz_entrada.shape
-    c_arr = np.zeros(m, dtype=int)
-    for val in range(1, k_escala + 1):
-        c_arr += (matriz_entrada == val).any(axis=0).astype(int)
+    """
+    Construye la población ordinal exacta a partir del diccionario de tuplas únicas
+    y la multiplicidad combinatoria de su macroestado ordinal, y evalúa AKO.
+    """
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    n, m = matriz_arr.shape
+    fact = [factorial(i) for i in range(m + 1)]
 
-    pesos = np.array([comb(k_escala, c) for c in c_arr], dtype=float)
-    sum_pesos = np.sum(pesos)
-    if sum_pesos == 0:
+    firmas = []
+    omegas = []
+    for fila in matriz_arr:
+        valid = fila[~np.isnan(fila)]
+        m_valid = len(valid)
+        if m_valid < 2:
+            firmas.append(())
+            omegas.append(0)
+            continue
+
+        # En escala ordinal el orden de categorías importa: firma = (DF_1, ..., DF_k)
+        df_counts = tuple(int(np.sum(valid == c)) for c in range(1, k_escala + 1))
+        firmas.append(df_counts)
+
+        denom = 1
+        for c in df_counts:
+            denom *= fact[c]
+        omegas.append(fact[m_valid] // denom)
+
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
         return np.nan
 
-    prob = pesos / sum_pesos
-
-    # --- ESCALADO ADAPTATIVO DE EVALUADORES (COLUMNAS) ---
-    if multiplicador is None:
-        M_pop = int(np.clip(m * 100, 100, 1_000))
-    else:
-        M_pop = int(m * multiplicador)
-
-    counts = np.round(prob * M_pop).astype(int)
-
-    diff = M_pop - np.sum(counts)
-    if diff > 0:
-        counts[np.argmax(prob)] += diff
-    elif diff < 0:
-        counts[np.argmax(counts)] += diff
-
-    counts = np.maximum(0, counts).astype(int)
-
-    X_massive = np.repeat(matriz_entrada, counts, axis=1)
     ako_pob_real = _compute_ako_vectorized(
-        X_massive[None, :, :], k_escala,
-        exclude_singletons=exclude_singletons)[0]
+        X_massive[None, :, :], k_escala, exclude_singletons=exclude_singletons
+    )[0]
     return float(ako_pob_real)
 
 

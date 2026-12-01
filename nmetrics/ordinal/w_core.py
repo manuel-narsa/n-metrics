@@ -1,6 +1,9 @@
 import numpy as np
 import pandas as pd
 from math import comb
+from math import factorial
+
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
 
 # ==============================================================================
 # REEMPLAZO EN w_core.py: KENDALL'S W INMUNE A VALORES ABSOLUTOS
@@ -48,42 +51,44 @@ def _compute_w_vectorized(X_3d, ajustar_empates=True):
         
     return W
 
+from math import factorial
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
+
+
 # ==============================================================================
-# 2. Cálculo Teórico Poblacional (Matriz Asintótica con M_pop Adaptativo)
+# 2. Cálculo Teórico Poblacional (Reconstrucción Exacta desde Diccionario)
 # ==============================================================================
 def calcular_w_poblacion_asintotica(matriz_entrada, k_escala=5, multiplicador=None):
-    n, m = matriz_entrada.shape
-    c_arr = np.zeros(m, dtype=int)
-    for val in range(1, k_escala + 1):
-        c_arr += (matriz_entrada == val).any(axis=0).astype(int)
-        
-    pesos = np.array([comb(k_escala, c) for c in c_arr], dtype=float)
-    sum_pesos = np.sum(pesos)
-    if sum_pesos == 0: 
+    """
+    Construye la población exacta a partir del diccionario de tuplas únicas
+    y la multiplicidad combinatoria de cada macroestado, y evalúa Kendall's W.
+    """
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    n, m = matriz_arr.shape
+    fact = [factorial(i) for i in range(m + 1)]
+
+    firmas = []
+    omegas = []
+    for fila in matriz_arr:
+        valid = fila[~np.isnan(fila)]
+        m_valid = len(valid)
+        if m_valid < 2:
+            firmas.append(())
+            omegas.append(0)
+            continue
+
+        df_counts = tuple(int(np.sum(valid == c)) for c in range(1, k_escala + 1))
+        firmas.append(df_counts)
+
+        denom = 1
+        for c in df_counts:
+            denom *= fact[c]
+        omegas.append(fact[m_valid] // denom)
+
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
         return np.nan
-        
-    prob = pesos / sum_pesos
-    
-    # --- 1. ESCALADO ADAPTATIVO DE EVALUADORES (COLUMNAS) ---
-    if multiplicador is None:
-        # Acotamos M_pop entre 100 y 1.000 columnas para proteger la RAM
-        M_pop = int(np.clip(m * 100, 100, 1_000))
-    else:
-        M_pop = int(m * multiplicador)
-    
-    counts = np.round(prob * M_pop).astype(int)
-    
-    # Ajuste de diferencias por redondeo
-    diff = M_pop - np.sum(counts)
-    if diff > 0: 
-        counts[np.argmax(prob)] += diff
-    elif diff < 0: 
-        counts[np.argmax(counts)] += diff
-        
-    # --- 2. SANITIZACIÓN CRÍTICA CONTRA VALORES NEGATIVOS ---
-    counts = np.maximum(0, counts).astype(int)
-        
-    X_massive = np.repeat(matriz_entrada, counts, axis=1)
+
     w_pob_real = _compute_w_vectorized(X_massive[None, :, :])[0]
     return float(w_pob_real)
 
