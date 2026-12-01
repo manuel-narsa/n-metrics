@@ -3,6 +3,8 @@ import numpy as np
 from math import factorial
 from collections import Counter
 
+from math import factorial
+from nmetrics.utils.data_handler import _reconstruir_poblacion_desde_diccionario
 
 # ==============================================================================
 # 1. Preparar población teórica (Espacio de Configuración Nominal)
@@ -110,50 +112,37 @@ def _compute_akn_vectorized_bc(X_3d, k_escala=5, exclude_singletons=True):
 
     return akn_vals
 
-
 # ==============================================================================
-# 3. Cálculo Teórico Poblacional
+# 3. Cálculo Teórico Poblacional (Reconstrucción Exacta desde Diccionario)
 # ==============================================================================
 def calcular_akn_poblacion_asintotica(matriz_entrada, k_escala=5,
                                       multiplicador=None,
                                       exclude_singletons=True):
-    df_pob, cols_x = calcular_parametros_poblacion_nominal(
-        matriz_entrada, k_escala
-    )
-    pesos = df_pob['Num_Tuplas'].values.astype(float)
+    """
+    Construye la población nominal exacta a partir del diccionario de tuplas únicas
+    y la multiplicidad combinatoria de su macroestado nominal, y evalúa AKN.
+    """
+    matriz_arr = np.asarray(matriz_entrada, dtype=float)
+    df_pob, _ = calcular_parametros_poblacion_nominal(matriz_arr, k_escala)
 
-    sum_pesos = np.sum(pesos)
-    if sum_pesos == 0:
+    # En escala nominal la firma del macroestado es la partición ordenada de conteos
+    firmas = []
+    for fila in matriz_arr:
+        valid = fila[~np.isnan(fila)]
+        firmas.append(
+            tuple(sorted((int(np.sum(valid == v)) for v in range(1, k_escala + 1)), reverse=True))
+        )
+
+    omegas = df_pob['Num_Tuplas'].values
+    X_massive = _reconstruir_poblacion_desde_diccionario(matriz_arr, omegas, firmas)
+    if X_massive is None:
         return np.nan
 
-    prob = pesos / sum_pesos
-    n, k = matriz_entrada.shape
-
-    if multiplicador is None:
-        N_pop = int(np.clip(n * 1000, 100_000, 500_000))
-    else:
-        N_pop = int(n * multiplicador)
-
-    counts = np.round(prob * N_pop).astype(int)
-
-    diff = N_pop - np.sum(counts)
-    if diff > 0:
-        counts[np.argmax(prob)] += diff
-    elif diff < 0:
-        counts[np.argmax(counts)] += diff
-
-    counts = np.maximum(0, counts).astype(int)
-
-    X_massive = np.repeat(matriz_entrada, counts, axis=0)
-    X_massive_3d = X_massive[None, :, :]
-
     akn_pob_real = _compute_akn_vectorized_bc(
-        X_massive_3d, k_escala,
+        X_massive[None, :, :], k_escala,
         exclude_singletons=exclude_singletons
     )[0]
-
     return float(akn_pob_real)
-
 
 # ==============================================================================
 # 4. Cálculo del Coeficiente Muestral y su IC
