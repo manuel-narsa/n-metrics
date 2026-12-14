@@ -891,8 +891,8 @@ opciones_logicas = [
 # 2. Definimos las opciones visuales (traducidas) usando las claves del diccionario
 opciones_visuales = [
     t("nav_calc"), 
-    t("nav_cov"), 
-    t("nav_multi"), 
+    t("_nav_cov"), 
+    t("_nav_multi"), 
     t("nav_inv"), 
     t("nav_gen"), 
     t("nav_duel"), 
