@@ -880,9 +880,9 @@ opciones_logicas = [
     "📊 Cálculo del Consenso", 
 #    "🎯 Pruebas de Cobertura", 
 #    "📈 Informe Multirrango", 
-    "🔄 Invarianza (n) y Sensibilidad (m)", 
+#    "🔄 Invarianza (n) y Sensibilidad (m)", 
     "🏗️ Generador de Matrices", 
-    "⚔️ Duelo: N vs Clásicos", 
+#    "⚔️ Duelo: N vs Clásicos", 
     "📚 BD Diccionarios",
     "📖 Manual de Usuario",
     "📜 Autoría y Licencia"
@@ -893,9 +893,9 @@ opciones_visuales = [
     t("nav_calc"), 
 #    t("nav_cov"), 
 #    t("nav_multi"), 
-    t("nav_inv"), 
+#    t("nav_inv"), 
     t("nav_gen"), 
-    t("nav_duel"), 
+#    t("nav_duel"), 
     t("nav_db"), 
     t("nav_manual"),
     t("nav_autor")
