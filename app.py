@@ -878,8 +878,8 @@ with col_titulo:
 # 1. Definimos las opciones lógicas (fijas, para la lógica interna del código)
 opciones_logicas = [
     "📊 Cálculo del Consenso", 
-    "🎯 _Pruebas de Cobertura", 
-    "📈 _Informe Multirrango", 
+#    "🎯 Pruebas de Cobertura", 
+#    "📈 Informe Multirrango", 
     "🔄 Invarianza (n) y Sensibilidad (m)", 
     "🏗️ Generador de Matrices", 
     "⚔️ Duelo: N vs Clásicos", 
@@ -891,8 +891,8 @@ opciones_logicas = [
 # 2. Definimos las opciones visuales (traducidas) usando las claves del diccionario
 opciones_visuales = [
     t("nav_calc"), 
-    t("_nav_cov"), 
-    t("_nav_multi"), 
+#    t("nav_cov"), 
+#    t("nav_multi"), 
     t("nav_inv"), 
     t("nav_gen"), 
     t("nav_duel"), 
