@@ -878,8 +878,8 @@ with col_titulo:
 # 1. Definimos las opciones lógicas (fijas, para la lógica interna del código)
 opciones_logicas = [
     "📊 Cálculo del Consenso", 
-    "🎯 Pruebas de Cobertura", 
-    "📈 Informe Multirrango", 
+    "🎯 _Pruebas de Cobertura", 
+    "📈 _Informe Multirrango", 
     "🔄 Invarianza (n) y Sensibilidad (m)", 
     "🏗️ Generador de Matrices", 
     "⚔️ Duelo: N vs Clásicos", 
